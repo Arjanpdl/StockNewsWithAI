@@ -1,6 +1,7 @@
 import threading
 import time
 import os
+from collections import deque
 
 from app.config import Settings
 from app.data_provider import AlpacaDataProvider
@@ -15,6 +16,8 @@ from app.journal import TradeJournal
 from app.time_utils import now_et, is_regular_market_hours, in_no_trade_zone
 from app.news_engine import NewsEngine
 from app.ai_gate import AIReviewer, review_allows
+from app.adaptive_system import regime_state, performance_mode, ai_mode, choose_mode, adaptive_params, effective_limits
+from app.trade_memory import TradeMemory
 
 def main():
     s = Settings()
@@ -36,44 +39,74 @@ def main():
     journal = TradeJournal(s.trade_journal_csv)
     news = NewsEngine(s.finnhub_api_key, "", s.sec_user_agent, s.news_db_path)
     ai = AIReviewer(s.ai_review_base_url, s.ai_review_model, s.ai_review_timeout_seconds) if s.ai_review_enabled else None
+    memory = TradeMemory(s.trade_memory_path, s.trade_memory_max_records) if s.trade_memory_enabled else None
 
-    account = executor.get_account()
     logger.info(
-        "Booting bot | mode=%s | watchlist=%s | ai_review=%s | model=%s",
+        "Booting bot | mode=%s | watchlist=%s | ai_review=%s | model=%s | adaptive=%s",
         "paper" if s.paper else "live",
         ",".join(s.watchlist),
         s.ai_review_enabled,
-        s.ai_review_model if s.ai_review_enabled else "n/a",
+        s.ai_review_model,
+        s.adaptive_system_enabled,
     )
+
+    recent_closed_pnls = deque(maxlen=20)
+    recent_ai_reviews = deque(maxlen=20)
+
+    account = executor.get_account()
     notifier.send(
         f"🚀 Bot started\n"
-        f"Build: V6.6 Final Optimized + AI reviewer\n"
+        f"Final optimized build + AI reviewer + adaptive system\n"
         f"Mode: {'PAPER' if s.paper else 'LIVE'}\n"
-        f"Equity: ${float(account.equity):,.2f}\n"
-        f"Buying power: ${float(account.buying_power):,.2f}\n"
-        f"Watchlist: {len(s.watchlist)} symbols\n"
-        f"Risk/trade: {s.risk_per_trade:.3%}\n"
-        f"Max trades/day: {s.max_trades_per_day}\n"
-        f"Max positions: {s.max_open_positions}\n"
-        f"News+SEC: {'ON' if s.enable_news_filter else 'OFF'}\n"
         f"AI review: {'ON' if s.ai_review_enabled else 'OFF'}\n"
         f"AI model: {s.ai_review_model if s.ai_review_enabled else 'n/a'}\n"
-        f"Heartbeat: {s.heartbeat_seconds}s"
+        f"Adaptive: {'ON' if s.adaptive_system_enabled else 'OFF'}\n"
+        f"Trade memory: {'ON' if s.trade_memory_enabled else 'OFF'}"
     )
+
+    if ai:
+        logger.info("AI init | enabled=%s | base_url=%s | model=%s", s.ai_review_enabled, s.ai_review_base_url, s.ai_review_model)
+        try:
+            test_review = ai.review({
+                "symbol": "TEST",
+                "proposed_action": "BUY",
+                "price": 100.0,
+                "score": 10,
+                "confidence": 4,
+                "volume_ratio": 1.5,
+                "dollar_volume": 5000000,
+                "gap_pct": 0.01,
+                "news_score": 12,
+                "sec_findings": [],
+                "reasons": ["Startup validation test"],
+                "past_trade_memory": {"similar_trades": [], "symbol_stats": {}, "action_stats": {}},
+                "risk": {
+                    "stop_price": 98.0,
+                    "risk_per_trade_pct": 0.005,
+                    "max_daily_loss_pct": 0.02,
+                    "loss_streak": 0,
+                    "open_positions": 0,
+                    "max_open_positions": 10,
+                    "equity": 100000,
+                    "buying_power": 400000,
+                },
+            })
+            recent_ai_reviews.append(test_review)
+            logger.info("AI STARTUP TEST OK | %s", test_review)
+            notifier.send(
+                "🤖 AI SYSTEM CHECK: ✅ ONLINE\n"
+                f"Decision: {test_review.get('decision')}\n"
+                f"Confidence: {test_review.get('confidence')}\n"
+                f"Summary: {test_review.get('summary')}"
+            )
+        except Exception as e:
+            logger.exception("AI STARTUP TEST FAILED")
+            notifier.send(f"🤖 AI SYSTEM CHECK: ❌ FAILED\nError: {str(e)}")
 
     symbols = s.watchlist + [s.benchmark_symbol, s.second_benchmark_symbol]
     frames = {k: add_indicators(v) for k, v in provider.get_recent_bars(symbols, limit=500).items()}
     last_alert = {}
-    rt = {
-        "last_bar_epoch": time.time(),
-        "last_bar_ts": None,
-        "last_news_poll": 0,
-        "recovery_sent": False,
-        "stale_sent": False,
-        "hb_count": 0,
-        "bars_seen": 0,
-        "closed_sent": False,
-    }
+    rt = {"last_bar_epoch": time.time(), "last_bar_ts": None, "last_news_poll": 0, "hb_count": 0, "bars_seen": 0, "closed_sent": False, "stale_sent": False, "recovery_sent": False}
     news_cache = {}
 
     def can_alert(key, value):
@@ -92,23 +125,17 @@ def main():
                 assess = news.assess_symbol(sym, s.news_lookback_hours)
                 news_cache[sym] = assess
                 logger.info("News scan | %s | priority=%s | score=%s", sym, assess.priority, assess.bias_score)
-                fp = f"{assess.priority}:{assess.bias_score}:{'|'.join(assess.top_titles)}"
-                if s.enable_news_alerts and assess.priority in {"BREAKING", "HIGH", "WARNING"} and can_alert(sym + "_NEWS", fp):
-                    icon = {"BREAKING": "🟢 BREAKING POSITIVE", "HIGH": "🟢 HIGH PRIORITY", "WARNING": "🔴 WARNING"}[assess.priority]
-                    msg = [f"{icon} — {sym}", f"Headline/SEC score: {assess.bias_score}", "Why it matters:"]
-                    for line in assess.summary_lines[:4]:
-                        msg.append(f"- {line}")
-                    if assess.sec_hits:
-                        msg.append("SEC findings:")
-                        for line in assess.sec_hits[:3]:
-                            msg.append(f"- {line}")
-                    if assess.top_titles:
-                        msg.append("Top items:")
-                        for t in assess.top_titles[:3]:
-                            msg.append(f"- {t}")
-                    notifier.send("\n".join(msg))
             except Exception as e:
                 logger.warning("News refresh failed for %s: %s", sym, e)
+
+    def memory_context(sym, action, sig):
+        if not memory:
+            return {"similar_trades": [], "symbol_stats": {}, "action_stats": {}}
+        return {
+            "similar_trades": memory.similar_trades(sym, action, min_score=int(sig.score), confidence=int(sig.confidence), limit=6),
+            "symbol_stats": memory.symbol_stats(sym, last_n=20),
+            "action_stats": memory.action_stats(action, last_n=50),
+        }
 
     def build_trade_payload(sym, action, sig, assessment, equity, buying_power, positions_count, loss_streak):
         reasons = list(sig.reasons[:6])
@@ -127,6 +154,7 @@ def main():
             "news_score": int(assessment.bias_score if assessment else 0),
             "sec_findings": list(assessment.sec_hits[:3] if (assessment and assessment.sec_hits) else []),
             "reasons": reasons,
+            "past_trade_memory": memory_context(sym, action, sig),
             "risk": {
                 "stop_price": float(sig.stop_price or 0.0),
                 "risk_per_trade_pct": float(s.risk_per_trade),
@@ -144,18 +172,22 @@ def main():
             return {"decision": f"APPROVE_{action}", "confidence": 100, "summary": "AI disabled", "reasons": []}
         try:
             review = ai.review(trade_payload)
+            recent_ai_reviews.append(review)
             logger.info(
-                "AI review | %s | action=%s | decision=%s | conf=%s | summary=%s",
+                "AI review | %s | action=%s | decision=%s | conf=%s | summary=%s | learning=%s",
                 trade_payload["symbol"],
                 action,
                 review.get("decision"),
                 review.get("confidence"),
                 review.get("summary"),
+                review.get("learning_note"),
             )
             return review
         except Exception as e:
             logger.warning("AI review failed | %s | %s", trade_payload["symbol"], e)
-            return {"decision": "HOLD", "confidence": 0, "summary": f"AI review failed: {e}", "reasons": []}
+            failed = {"decision": "HOLD", "confidence": 0, "summary": f"AI review failed: {e}", "reasons": []}
+            recent_ai_reviews.append(failed)
+            return failed
 
     async def handle_bar(bar):
         sym = getattr(bar, "symbol", None) or getattr(bar, "S", None)
@@ -190,6 +222,7 @@ def main():
 
         state.reset_daily_if_needed(dt.strftime("%Y-%m-%d"), equity)
         start_equity = state.start_equity() or equity
+        daily_drawdown_pct = ((equity / start_equity) - 1.0) if start_equity else 0.0
         if equity <= start_equity * (1.0 - s.max_daily_loss_pct):
             if not state.entries_halted():
                 logger.warning("Daily loss cutoff reached | start=%.2f current=%.2f", start_equity, equity)
@@ -202,6 +235,19 @@ def main():
             return
 
         refresh_news(False)
+
+        regime_mode = regime_state(frames[s.benchmark_symbol], frames[s.second_benchmark_symbol])
+        perf_mode_value = performance_mode(recent_closed_pnls, state.loss_streak(), daily_drawdown_pct)
+        ai_mode_value = ai_mode(recent_ai_reviews)
+        current_mode = choose_mode(regime_mode, perf_mode_value, ai_mode_value) if s.adaptive_system_enabled else "BALANCED"
+        if s.adaptive_force_mode in {"AGGRESSIVE", "BALANCED", "DEFENSIVE"}:
+            current_mode = s.adaptive_force_mode
+        params = adaptive_params(current_mode)
+        effective_max_trades, effective_max_positions = effective_limits(s.max_trades_per_day, s.max_open_positions, params)
+        logger.info(
+            "Adaptive | symbol=%s | mode=%s | regime=%s | perf=%s | ai=%s | buy_th=%s | size_cap=%.2f",
+            sym, current_mode, regime_mode, perf_mode_value, ai_mode_value, params.buy_threshold, params.size_cap
+        )
 
         positions = executor.get_positions_map()
         has_position = sym in positions
@@ -222,6 +268,11 @@ def main():
             entry_price=ss.get("last_entry_price"),
             max_close_since_entry=ss.get("max_close_since_entry"),
             partial_taken=bool(ss.get("partial_taken", False)),
+            adaptive_mode=current_mode,
+            adaptive_buy_threshold=params.buy_threshold,
+            adaptive_size_cap=params.size_cap,
+            adaptive_volume_confirm_ratio=params.volume_confirm_ratio,
+            adaptive_exit_confirm_needed=params.exit_confirm_needed,
         )
         LAST_SCORE.labels(symbol=sym).set(sig.score)
         logger.info("Signal | %s | action=%s | score=%s | conf=%s | size_mult=%.2f", sym, sig.action, sig.score, sig.confidence, sig.size_multiplier)
@@ -239,7 +290,7 @@ def main():
             if assessment.bias_score >= s.positive_news_bonus_score:
                 news_note.append(f"Supportive news/SEC score {assessment.bias_score}")
 
-        if s.enable_news_alpha_alerts and assessment and assessment.bias_score >= s.news_alpha_min_score and (sig.volume_ratio or 1.0) >= s.volume_confirm_ratio and sig.score >= 4:
+        if s.enable_news_alpha_alerts and assessment and assessment.bias_score >= s.news_alpha_min_score and (sig.volume_ratio or 1.0) >= params.volume_confirm_ratio and sig.score >= 4:
             fp = f"{assessment.bias_score}:{int((sig.volume_ratio or 1.0) * 100)}:{sig.score}"
             if can_alert(sym + "_ALPHA", fp):
                 logger.info("News alpha alert | %s", sym)
@@ -249,6 +300,7 @@ def main():
                     f"Volume ratio: {(sig.volume_ratio or 1.0):.2f}x",
                     f"Technical score: {sig.score}",
                     f"Confidence: {sig.confidence}/5",
+                    f"Adaptive mode: {current_mode}",
                 ]
                 if assessment.sec_hits:
                     msg.append("SEC findings:")
@@ -260,7 +312,13 @@ def main():
             if sig.confidence < 2 or sig.size_multiplier <= 0:
                 logger.info("Buy skipped | %s | confidence too low", sym)
                 return
-            if int(ss.get("cooldown_bars_left", 0)) > 0 or state.daily_trades() >= s.max_trades_per_day or state.entries_halted() or len(positions) >= s.max_open_positions or state.loss_streak() >= s.max_loss_streak:
+            if (
+                int(ss.get("cooldown_bars_left", 0)) > 0
+                or state.daily_trades() >= effective_max_trades
+                or state.entries_halted()
+                or len(positions) >= effective_max_positions
+                or state.loss_streak() >= s.max_loss_streak
+            ):
                 logger.info("Buy skipped | %s | risk gate active", sym)
                 return
 
@@ -268,7 +326,7 @@ def main():
             logger.info("Sell skipped | %s | min hold bars active", sym)
             return
 
-        if sig.action in {"BUY", "SELL", "TRIM"} and can_alert(sym + "_" + sig.action, sig.score):
+        if sig.action in {"BUY", "SELL", "TRIM"} and can_alert(sym + "_" + sig.action, f"{sig.score}:{current_mode}"):
             SIGNALS.labels(symbol=sym, action=sig.action).inc()
             close = float(sig.close or 0.0)
             ai_review = None
@@ -288,7 +346,8 @@ def main():
                             f"🤖 AI blocked {sig.action} — {sym}\n"
                             f"Decision: {ai_review.get('decision', 'HOLD')}\n"
                             f"AI confidence: {ai_review.get('confidence', 0)}\n"
-                            f"Why: {ai_review.get('summary', 'No summary')}"
+                            f"Why: {ai_review.get('summary', 'No summary')}\n"
+                            f"Adaptive mode: {current_mode}"
                         )
                     return
 
@@ -299,12 +358,15 @@ def main():
                 f"Confidence: {sig.confidence}/5",
                 f"Size multiplier: {sig.size_multiplier:.2f}x",
                 f"Volume ratio: {(sig.volume_ratio or 1.0):.2f}x",
+                f"Adaptive mode: {current_mode}",
+                f"Adaptive limits: trades={effective_max_trades}, positions={effective_max_positions}",
             ]
             if assessment:
                 msg.append(f"News score: {assessment.bias_score}")
             if ai_review:
                 msg.append(f"AI: {ai_review.get('decision')} ({ai_review.get('confidence', 0)}%)")
                 msg.append(f"AI summary: {ai_review.get('summary', 'No summary')}")
+                msg.append(f"Learning: {ai_review.get('learning_note', 'n/a')}")
                 for reason in list(ai_review.get("reasons", []))[:s.ai_review_max_reasons]:
                     msg.append(f"- AI: {reason}")
 
@@ -337,6 +399,8 @@ def main():
                     short_reasons.append("TrailStop")
                 elif "extended" in rl:
                     short_reasons.append("Extended")
+                elif "adaptive mode" in rl:
+                    pass
             short_reasons = list(dict.fromkeys(short_reasons))[:4]
             if short_reasons:
                 msg.append("✔ " + " + ".join(short_reasons))
@@ -373,6 +437,9 @@ def main():
                     state.mark_partial(sym)
                     state.inc_daily_trades()
                     state.save()
+                    recent_closed_pnls.append(pl)
+                    if memory:
+                        memory.add_record({"symbol": sym, "action": "TRIM", "score": int(sig.score), "confidence": int(sig.confidence), "news_score": int(assessment.bias_score if assessment else 0), "ai_decision": ai_review.get("decision") if ai_review else None, "ai_confidence": ai_review.get("confidence") if ai_review else None, "mode": current_mode, "pnl_dollar": pl, "pnl_pct": plpct, "outcome": "WIN" if pl > 0 else "LOSS"})
                     journal.log_trade(sym, "TRIM", qty, close, avg, pl, plpct, equity, buying_power, "; ".join(sig.reasons[:4]))
                     logger.info("Trim submitted | %s | qty=%s | pnl=%.2f", sym, qty, pl)
                     msg += [f"Partial sell: {qty} shares", f"Estimated P/L: ${pl:,.2f} ({plpct:.2f}%)", f"Order id: {getattr(order, 'id', 'unknown')}"]
@@ -390,9 +457,12 @@ def main():
                     order = executor.market_sell(sym, qty)
                     state.inc_daily_trades()
                     state.record_closed_trade(pl)
+                    recent_closed_pnls.append(pl)
                     state.clear_entry(sym)
                     state.start_cooldown(sym, s.cooldown_bars)
                     state.save()
+                    if memory:
+                        memory.add_record({"symbol": sym, "action": "SELL", "score": int(sig.score), "confidence": int(sig.confidence), "news_score": int(assessment.bias_score if assessment else 0), "ai_decision": ai_review.get("decision") if ai_review else None, "ai_confidence": ai_review.get("confidence") if ai_review else None, "mode": current_mode, "pnl_dollar": pl, "pnl_pct": plpct, "outcome": "WIN" if pl > 0 else "LOSS"})
                     journal.log_trade(sym, "SELL", qty, close, avg, pl, plpct, equity, buying_power, "; ".join(sig.reasons[:4]))
                     logger.info("Sell submitted | %s | qty=%s | pnl=%.2f", sym, qty, pl)
                     msg += [f"Shares: {qty}", f"Estimated P/L: ${pl:,.2f} ({plpct:.2f}%)", f"Order id: {getattr(order, 'id', 'unknown')}"]
@@ -435,11 +505,17 @@ def main():
 
             if s.smart_heartbeat_alerts and s.heartbeat_summary_every_n > 0 and rt["hb_count"] % s.heartbeat_summary_every_n == 0:
                 try:
+                    regime_mode = regime_state(frames[s.benchmark_symbol], frames[s.second_benchmark_symbol]) if len(frames[s.benchmark_symbol]) and len(frames[s.second_benchmark_symbol]) else "BALANCED"
+                    perf_mode_value = performance_mode(recent_closed_pnls, state.loss_streak(), 0.0)
+                    ai_mode_value = ai_mode(recent_ai_reviews)
+                    current_mode = choose_mode(regime_mode, perf_mode_value, ai_mode_value) if s.adaptive_system_enabled else "BALANCED"
                     notifier.send(
                         f"💓 Bot alive\n"
                         f"Last bar age: {int(age)}s\n"
                         f"Bars seen: {rt['bars_seen']}\n"
-                        f"Open market: yes"
+                        f"Open market: yes\n"
+                        f"Adaptive mode: {current_mode}\\n"
+                        f"Memory records: {len(memory.records) if memory else 0}"
                     )
                 except Exception:
                     pass

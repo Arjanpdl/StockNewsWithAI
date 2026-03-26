@@ -76,8 +76,9 @@ class FinalOptimizedStrategy:
             c += 1
         return int(min(c, 5))
 
-    def size_multiplier(self, conf: int) -> float:
-        return {0: 0.0, 1: 0.0, 2: 0.5, 3: 1.0, 4: 1.25, 5: 1.5}.get(conf, 0.0)
+    def size_multiplier(self, conf: int, size_cap: float = 1.0) -> float:
+        base = {0: 0.0, 1: 0.0, 2: 0.5, 3: 1.0, 4: 1.25, 5: 1.5}.get(conf, 0.0)
+        return float(min(base, size_cap))
 
     def evaluate(
         self,
@@ -91,6 +92,11 @@ class FinalOptimizedStrategy:
         entry_price=None,
         max_close_since_entry=None,
         partial_taken=False,
+        adaptive_mode="BALANCED",
+        adaptive_buy_threshold=6,
+        adaptive_size_cap=1.0,
+        adaptive_volume_confirm_ratio=None,
+        adaptive_exit_confirm_needed=5,
     ) -> Signal:
         if len(df) < 80 or len(bench1) < 80 or len(bench2) < 80:
             return Signal(symbol, "WAIT", 0, ["Not enough bars yet"])
@@ -100,7 +106,7 @@ class FinalOptimizedStrategy:
         ph = df["high20"].shift(1).iloc[-1]
         pl = df["low20"].shift(1).iloc[-1]
         score = 0
-        reasons = []
+        reasons = [f"Adaptive mode {adaptive_mode}"]
         vol_ratio = float(x["vol_ratio"]) if pd.notna(x["vol_ratio"]) else 1.0
         dollar_volume = float(x["close"]) * float(x["volume"])
         gap_pct = (float(x["open"]) / float(p["close"]) - 1.0) if float(p["close"]) > 0 else 0.0
@@ -108,6 +114,7 @@ class FinalOptimizedStrategy:
         spy_ret20 = (float(bench1["close"].iloc[-1]) / float(bench1["close"].iloc[-20]) - 1.0) if len(bench1) >= 20 and float(bench1["close"].iloc[-20]) > 0 else 0.0
         qqq_ret20 = (float(bench2["close"].iloc[-1]) / float(bench2["close"].iloc[-20]) - 1.0) if len(bench2) >= 20 and float(bench2["close"].iloc[-20]) > 0 else 0.0
         regime = self.regime_ok(bench1, bench2)
+        volume_confirm_ratio = adaptive_volume_confirm_ratio if adaptive_volume_confirm_ratio is not None else self.volume_confirm_ratio
 
         if x["close"] > x["ema20"] > x["ema50"] > x["ema200"] and x["ema20_slope"] > 0:
             score += 4
@@ -156,9 +163,9 @@ class FinalOptimizedStrategy:
         if vol_ratio >= self.high_conviction_volume_ratio and x["close"] >= x["open"]:
             score += 3
             reasons.append("High conviction volume surge")
-        elif vol_ratio >= self.volume_confirm_ratio and x["close"] >= x["open"]:
+        elif vol_ratio >= volume_confirm_ratio and x["close"] >= x["open"]:
             score += 2
-            reasons.append("Constructive volume confirmation")
+            reasons.append(f"Volume confirmation >= {volume_confirm_ratio:.2f}x")
         elif vol_ratio >= 1.0:
             score += 1
             reasons.append("Normal volume support")
@@ -199,7 +206,7 @@ class FinalOptimizedStrategy:
         risk_per_share = float(x["close"] - stop) if stop is not None else None
 
         conf = self.confidence_score(score, vol_ratio, news_score, regime)
-        size_mult = self.size_multiplier(conf)
+        size_mult = self.size_multiplier(conf, adaptive_size_cap)
 
         if has_position and entry_price and risk_per_share and risk_per_share > 0:
             initial_risk = max(entry_price - stop, 0.01)
@@ -238,10 +245,10 @@ class FinalOptimizedStrategy:
                 reasons.append("Support broken")
             if not regime:
                 exit_confirm += 1
-            if exit_confirm >= 5 and score <= 0:
-                return Signal(symbol, "SELL", score - exit_confirm, reasons, stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
+            if exit_confirm >= adaptive_exit_confirm_needed and score <= 0:
+                return Signal(symbol, "SELL", score - exit_confirm, reasons + [f"Exit confirm {adaptive_exit_confirm_needed}"], stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
             return Signal(symbol, "HOLD", score, reasons, stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
 
-        if score >= 6:
-            return Signal(symbol, "BUY", score, reasons, stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
-        return Signal(symbol, "HOLD", score, reasons, stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
+        if score >= adaptive_buy_threshold:
+            return Signal(symbol, "BUY", score, reasons + [f"Buy threshold {adaptive_buy_threshold}"], stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)
+        return Signal(symbol, "HOLD", score, reasons + [f"Below buy threshold {adaptive_buy_threshold}"], stop, float(x["close"]), risk_per_share, False, vol_ratio, dollar_volume, gap_pct, conf, size_mult)

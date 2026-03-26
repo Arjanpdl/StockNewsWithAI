@@ -86,6 +86,12 @@ class Settings:
     ai_review_send_alerts: bool = os.getenv("AI_REVIEW_SEND_ALERTS", "true").lower() == "true"
     ai_review_max_reasons: int = int(os.getenv("AI_REVIEW_MAX_REASONS", "3"))
 
+    adaptive_system_enabled: bool = os.getenv("ADAPTIVE_SYSTEM_ENABLED", "true").lower() == "true"
+    adaptive_force_mode: str = os.getenv("ADAPTIVE_FORCE_MODE", "").upper().strip()
+    trade_memory_enabled: bool = os.getenv("TRADE_MEMORY_ENABLED", "true").lower() == "true"
+    trade_memory_path: str = os.getenv("TRADE_MEMORY_PATH", "trade_memory.json")
+    trade_memory_max_records: int = int(os.getenv("TRADE_MEMORY_MAX_RECORDS", "500"))
+
 
     def __post_init__(self):
         self.watchlist = _csv("WATCHLIST", "NVDA,AMD,MSFT,AAPL,META,AVGO,AMZN,GOOGL,TSLA,PLTR")
