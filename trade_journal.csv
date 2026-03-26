@@ -1,0 +1,62 @@
+timestamp,symbol,action,qty,price,avg_entry_price,estimated_pl_dollar,estimated_pl_pct,account_equity,buying_power,reason_summary
+2026-03-20T16:50:00.238934,GS,BUY,7,819.45,,,,99872.78,399491.12,Strong bullish trend; RS vs SPY positive; RSI constructive; MACD positive 2 bars
+2026-03-20T16:56:59.608954,MA,BUY,12,498.31,,,,99886.99,393751.54,Strong bullish trend; RS vs SPY positive; RSI constructive; MACD positive 2 bars
+2026-03-20T17:11:00.302199,MA,SELL,12,497.69,498.47,-9.360000000000355,-0.15647882520513362,99899.47,387769.9,Trend mixed; RSI constructive; MACD negative 2 bars; Low dollar volume
+2026-03-20T17:19:02.099180,GS,SELL,7,822.535,819.94,18.164999999999395,0.3164865721881983,99880.75,393751.54,Trend mixed; RS vs SPY positive; MACD negative 2 bars; Low dollar volume
+2026-03-23T13:51:11.323529,COIN,BUY,43,202.48,,,,99877.48,399509.92,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-23T13:51:12.753054,CRWD,BUY,14,413.5,,,,99877.48,390794.68,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T13:51:14.439165,MARA,BUY,665,9.0,,,,99869.06,384997.31,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-23T13:52:03.712646,CRM,BUY,30,196.48,,,,99855.08,378999.31,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T14:03:03.208582,MARA,TRIM,332,9.165,9.02,48.13999999999986,1.6075388026607493,99912.02,373100.41,Strong bullish trend; Relative strength positive; MACD negative 2 bars; Low dollar volume
+2026-03-23T14:07:01.771925,COIN,SELL,43,200.26,202.716279,-105.61999699999978,-1.2116831524911698,99871.58,376095.05,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-23T14:13:03.784632,MARA,SELL,333,9.15,9.02,43.29000000000026,1.441241685144133,99888.54,384811.85,Strong bullish trend; Relative strength positive; RSI constructive; MACD negative 2 bars
+2026-03-23T14:27:01.421459,CRM,SELL,30,196.0,196.63,-18.899999999999864,-0.32039871840512407,99872.93,387815.51,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-23T14:28:01.871485,CRWD,SELL,14,414.69,413.965,10.150000000000318,0.17513557909485652,99864.75,393714.41,Strong bullish trend; Relative strength positive; RSI constructive; Low dollar volume
+2026-03-23T14:35:02.768563,LLY,BUY,9,917.81,,,,99862.65,399509.92,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T14:35:04.242733,ARM,BUY,43,138.08,,,,99856.98,391245.76,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T14:49:03.355448,V,BUY,19,307.18,,,,99832.56,385298.43,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T14:50:00.873892,META,BUY,11,604.69,,,,99832.51,379459.74,Strong bullish trend; RSI constructive; Low dollar volume; Constructive volume confirmation
+2026-03-23T14:57:00.239025,ARM,SELL,43,136.9,138.31,-60.62999999999985,-1.0194490636974887,99820.61,372806.61,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-23T15:01:01.764108,NVDA,BUY,49,177.74,,,,99837.44,378753.94,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T15:19:02.231408,V,SELL,19,306.92,307.299473,-7.209986999999273,-0.12348638163787602,99876.63,370039.29,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-23T15:20:02.762112,META,SELL,11,606.9,604.83,22.7699999999993,0.34224492832695735,99859.42,375877.98,Trend mixed; Relative strength positive; RSI constructive; MACD negative 2 bars
+2026-03-23T15:21:02.286238,NVDA,SELL,49,177.525,177.85,-15.924999999999443,-0.18273826258082015,99843.65,382531.11,"Trend mixed; RSI weak; MACD negative 2 bars; Dollar volume $3,349,187"
+2026-03-23T15:24:15.558435,GOOGL,BUY,23,305.01,,,,99854.05,391245.76,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-23T15:53:00.423369,GOOGL,SELL,23,304.51,304.94,-9.890000000000157,-0.14101134649439456,99845.02,384232.14,Trend mixed; Relative strength positive; MACD negative 2 bars; Low dollar volume
+2026-03-23T15:57:00.790352,LLY,SELL,9,923.02,918.24,43.019999999999754,0.5205610733577248,99831.26,391245.76,Trend mixed; Relative strength positive; MACD negative 2 bars; Low dollar volume
+2026-03-24T14:54:04.516356,BAC,BUY,155,48.02,,,,99821.29,399285.16,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-24T15:03:04.742057,UNH,BUY,27,271.99,,,,99848.42,391840.51,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-24T15:33:04.610012,UNH,SELL,27,272.09,272.03,1.6200000000000614,0.02205639083924651,99861.22,384495.7,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-24T15:39:03.098002,SMCI,BUY,340,21.96,,,,99866.65,391840.51,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-24T15:50:04.453059,JPM,BUY,30,295.155,,,,99810.25,384370.71,Strong bullish trend; Relative strength positive; Low dollar volume; High conviction volume surge
+2026-03-24T15:51:04.765793,AAPL,BUY,34,254.51,,,,99805.76,375516.81,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-24T15:56:03.836704,AAPL,SELL,34,253.89,254.544412,-22.250008000000264,-0.25709148154468536,99737.09,366862.3,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-24T15:57:15.111671,JPM,SELL,30,294.24,295.13,-26.69999999999959,-0.3015620235150565,99721.63,375516.81,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-24T15:57:16.616900,BAC,SELL,155,48.28,48.03,38.75,0.5205080158234436,99715.66,384370.71,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-24T15:58:02.277900,SMCI,SELL,340,21.64,21.97,-112.19999999999942,-1.5020482476103703,99687.68,391815.36,Trend mixed; RSI weak; MACD negative 2 bars; Low dollar volume
+2026-03-24T16:13:04.207931,HD,BUY,27,330.74,,,,99687.69,399285.16,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-24T18:56:02.522485,GS,BUY,10,838.13,,,,99672.41,393310.34,Strong bullish trend; Relative strength positive; RSI constructive; Low dollar volume
+2026-03-24T18:57:03.384510,NVDA,SELL,34,175.38,175.73,-11.899999999999807,-0.19916917999203,99662.31,384923.54,"Trend mixed; RSI weak; MACD negative 2 bars; Dollar volume $2,282,571"
+2026-03-25T14:23:00.045356,GS,TRIM,5,850.18,838.68,57.5,1.3712023656221684,99787.92,388525.84,Strong bullish trend; RSI constructive; MACD negative 2 bars; Low dollar volume
+2026-03-25T14:40:01.824069,GS,SELL,5,844.53,838.68,29.250000000000114,0.697524681642584,99761.82,388525.84,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-25T14:40:03.006732,ARM,BUY,57,157.07,,,,99759.33,388525.84,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-25T14:40:04.044194,AAPL,BUY,28,252.87,,,,99757.67,379565.44,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-25T14:41:10.777951,PLTR,BUY,37,159.14,,,,99756.37,372481.91,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-25T14:44:00.035293,NVDA,BUY,41,180.465,,,,99797.67,366590.71,Strong bullish trend; Relative strength positive; RSI constructive; MACD negative 2 bars
+2026-03-25T15:02:02.233502,PLTR,SELL,37,158.615,159.221622,-22.44501399999953,-0.38099222478715067,99774.6,359190.17,Trend mixed; RSI weak; MACD negative 2 bars; Low dollar volume
+2026-03-25T15:03:00.286274,NVDA,SELL,41,180.2,180.500976,-12.340016000000816,-0.1667448047483244,99761.35,365081.37,Trend mixed; RSI weak; MACD negative 2 bars; Low dollar volume
+2026-03-25T15:07:00.955129,AAPL,SELL,28,253.3,252.848929,12.629988000000367,0.17839545604720086,99789.4,372481.91,Trend mixed; Relative strength positive; MACD negative 2 bars; Low dollar volume
+2026-03-25T15:10:00.076383,ARM,TRIM,28,159.375,157.265965,59.05298000000016,1.341062575109628,99854.1,379561.68,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-25T15:49:59.725133,ARM,SELL,29,162.965,157.265965,165.27201500000027,3.6238196866054326,99956.34,383964.72,Strong bullish trend; Relative strength positive; RSI constructive; MACD negative 2 bars
+2026-03-25T15:54:01.999156,META,BUY,15,598.25,,,,99954.93,388525.84,"Strong bullish trend; Relative strength positive; RSI constructive; Dollar volume $3,331,056"
+2026-03-25T16:16:01.014054,META,SELL,15,597.49,598.41,-13.799999999999386,-0.1537407463110508,99942.78,379549.69,Trend mixed; RSI weak; MACD negative 2 bars; Low dollar volume
+2026-03-25T16:32:00.658315,AAPL,BUY,34,254.215,,,,99939.33,388525.84,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-25T16:32:59.867847,LLY,BUY,6,919.19,,,,99944.09,379882.02,Strong bullish trend; Relative strength positive; RSI constructive; MACD positive 2 bars
+2026-03-25T16:33:01.146837,AMZN,BUY,28,212.13,,,,99942.66,374362.14,Strong bullish trend; Relative strength positive; MACD positive 2 bars; Low dollar volume
+2026-03-25T16:34:00.403935,HD,BUY,27,332.22,,,,99953.31,368421.66,Strong bullish trend; RSI constructive; MACD positive 2 bars; Low dollar volume
+2026-03-25T16:57:01.101936,AMZN,SELL,28,211.97,212.16,-5.319999999999936,-0.08955505279034584,99932.37,359449.83,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-25T16:58:00.255411,RIOT,BUY,507,14.755,,,,99931.7,365390.31,Strong bullish trend; Relative strength positive; RSI constructive; MACD negative 2 bars
+2026-03-25T17:02:02.081768,AAPL,SELL,34,254.345,254.23,3.9100000000003092,0.045234630059398616,99930.39,335436.75,Strong bullish trend; RSI constructive; MACD negative 2 bars; Low dollar volume
+2026-03-25T17:05:59.467295,HD,SELL,27,331.53,332.29,-20.52000000000129,-0.22871588070662607,99888.77,344080.57,Trend mixed; MACD negative 2 bars; Low dollar volume; Normal volume support
+2026-03-25T17:06:00.626916,LLY,SELL,6,918.95,919.98,-6.179999999999836,-0.11195895562946725,99886.61,353052.4,Trend mixed; MACD negative 2 bars; Low dollar volume; Volume weak
+2026-03-25T17:12:01.030981,RIOT,SELL,507,14.675,14.77,-48.164999999999424,-0.6431956668923416,99857.11,358572.28,Trend mixed; RSI weak; MACD negative 2 bars; Low dollar volume
